@@ -23,7 +23,7 @@
 
 //const fs = require("uxp").storage.localFileSystem;
 //const openfs = require('fs')
-const {app, DocumentIntentOptions} = require("indesign");
+const { app, DocumentIntentOptions } = require("indesign");
 
 
 const createDocument = async (command) => {
@@ -43,7 +43,7 @@ const createDocument = async (command) => {
 
     app.marginPreferences.columnCount = options.columns.count
     app.marginPreferences.columnGutter = `${options.columns.gutter}${unit}`
-    
+
 
     let documentPreferences = {
         pageWidth: `${options.pageWidth}${unit}`,
@@ -55,13 +55,75 @@ const createDocument = async (command) => {
 
     const showingWindow = true
     //Boolean showingWindow, DocumentPreset documentPreset, Object withProperties 
-    documents.add({showingWindow, documentPreferences})
+    documents.add({ showingWindow, documentPreferences })
 }
+
+const executeScript = async (command) => {
+    let scriptCode = command.options.scriptCode;
+    console.log(`Executing script:\n${scriptCode}`);
+
+    const AsyncFunction = Object.getPrototypeOf(async function () { }).constructor;
+
+    try {
+        const scriptFunction = new AsyncFunction('app', 'indesign', scriptCode);
+        const result = await scriptFunction(app, require("indesign"));
+        return { result: result || "Success (no return value)" };
+    } catch (error) {
+        throw new Error(`Script Execution Error: ${error.message}\nStack: ${error.stack}`);
+    }
+};
+
+const getDocumentDetails = async (command) => {
+    console.log("getDocumentDetails");
+    const doc = app.activeDocument;
+
+    let layers = [];
+    if (doc.layers && doc.layers.length > 0) {
+        for (let i = 0; i < doc.layers.length; i++) {
+            let l = doc.layers.item(i);
+            layers.push({
+                name: l.name,
+                visible: l.visible,
+                locked: l.locked,
+                id: l.id
+            });
+        }
+    }
+
+    let selection = [];
+    if (app.selection && app.selection.length > 0) {
+        for (let i = 0; i < app.selection.length; i++) {
+            let s = app.selection[i];
+
+            let itemType = 'unknown';
+            try { itemType = s.constructor.name; } catch (e) { }
+
+            selection.push({
+                type: itemType,
+                id: s.id,
+                geometricBounds: s.geometricBounds,
+            });
+        }
+    }
+
+    const { documentPreferences, marginPreferences } = getActiveDocumentSettings();
+
+    return {
+        name: doc.name,
+        filePath: doc.saved ? doc.filePath.fsName : null,
+        documentPreferences,
+        marginPreferences,
+        pagesCount: doc.pages ? doc.pages.length : 0,
+        spreadsCount: doc.spreads ? doc.spreads.length : 0,
+        layers,
+        selection
+    };
+};
 
 
 const getUnitForIntent = (intent) => {
 
-    if(intent && intent.toString() === DocumentIntentOptions.WEB_INTENT.toString()) {
+    if (intent && intent.toString() === DocumentIntentOptions.WEB_INTENT.toString()) {
         return "px"
     }
 
@@ -76,14 +138,16 @@ const parseAndRouteCommand = async (command) => {
     if (typeof f !== "function") {
         throw new Error(`Unknown Command: ${action}`);
     }
-    
+
     console.log(f.name)
     return f(command);
 };
 
 
 const commandHandlers = {
-    createDocument
+    createDocument,
+    executeScript,
+    getDocumentDetails
 };
 
 
@@ -93,22 +157,22 @@ const getActiveDocumentSettings = (command) => {
 
     const d = document.documentPreferences
     const documentPreferences = {
-        pageWidth:d.pageWidth,
-        pageHeight:d.pageHeight,
-        pagesPerDocument:d.pagesPerDocument,
-        facingPages:d.facingPages,
-        measurementUnit:getUnitForIntent(d.intent)
+        pageWidth: d.pageWidth,
+        pageHeight: d.pageHeight,
+        pagesPerDocument: d.pagesPerDocument,
+        facingPages: d.facingPages,
+        measurementUnit: getUnitForIntent(d.intent)
     }
 
     const marginPreferences = {
-        top:document.marginPreferences.top,
-        bottom:document.marginPreferences.bottom,
-        left:document.marginPreferences.left,
-        right:document.marginPreferences.right,
-        columnCount : document.marginPreferences.columnCount,
-        columnGutter : document.marginPreferences.columnGutter
+        top: document.marginPreferences.top,
+        bottom: document.marginPreferences.bottom,
+        left: document.marginPreferences.left,
+        right: document.marginPreferences.right,
+        columnCount: document.marginPreferences.columnCount,
+        columnGutter: document.marginPreferences.columnGutter
     }
-    return {documentPreferences, marginPreferences}
+    return { documentPreferences, marginPreferences }
 }
 
 const checkRequiresActiveDocument = async (command) => {
@@ -125,7 +189,7 @@ const checkRequiresActiveDocument = async (command) => {
 };
 
 const requiresActiveDocument = (command) => {
-    return !["createDocument"].includes(command.action);
+    return !["createDocument", "executeScript"].includes(command.action);
 };
 
 

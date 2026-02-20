@@ -92,6 +92,41 @@ def create_document(
    
    return sendCommand(command)
 
+@mcp.tool()
+def execute_script(script_code: str):
+   """
+   Executes arbitrary JavaScript within the InDesign UXP environment.
+   
+   The script is executed in an async context. `app` (representing InDesign application)
+   and `indesign` (the UXP module) are exposed to the script natively.
+   
+   Args:
+       script_code (str): The JavaScript code to execute. Can include `await` and access
+                          the active document via `app.activeDocument`.
+   
+   Returns:
+       dict: Result of the script execution or error.
+   """
+   command = createCommand("executeScript", {
+       "scriptCode": script_code
+   })
+   
+   return sendCommand(command)
+
+@mcp.tool()
+def get_document_details():
+   """
+   Reads details from the currently active InDesign document and returns a structured layout.
+   
+   This extracts preferences, page counts, layers (with visibility and lock states),
+   and active selection geometries safely.
+   
+   Returns:
+       dict: The structural metadata for the active document.
+   """
+   command = createCommand("getDocumentDetails", {})
+   return sendCommand(command)
+
 @mcp.resource("config://get_instructions")
 def get_instructions() -> str:
     """Read this first! Returns information and instructions on how to use Photoshop and this API"""
