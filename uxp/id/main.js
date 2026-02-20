@@ -63,19 +63,11 @@ const onCommandPacket = async (packet) => {
 
 function connectToServer() {
     // Create new Socket.IO connection
-    const isWindows = require("os").platform() === "win32";
-
-    const socketOptions = isWindows
-        ? {
-              transports: ["polling"],
-              upgrade: false,
-              rememberUpgrade: false,
-          }
-        : {
-              transports: ["websocket"],
-          };
-    console.log(isWindows);
-    console.log(socketOptions);
+    // Forcing websocket transport for InDesign UXP Strict Mode 2026 compatibility
+    const socketOptions = {
+        transports: ["websocket"],
+    };
+    console.log("Connecting with options:", socketOptions);
     socket = io(PROXY_URL, socketOptions);
 
     socket.on("connect", () => {
@@ -142,7 +134,7 @@ function sendCommand(command) {
 entrypoints.setup({
     panels: {
         vanilla: {
-            show(node) {},
+            show(node) { },
         },
     },
 });

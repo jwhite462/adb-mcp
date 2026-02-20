@@ -70,9 +70,11 @@
     }
   ],
   "requiredPermissions": {
+    "allowCodeGenerationFromStrings": true,
     "network": {
       "domains": [
         "all",
+        "ws://localhost:3001",
         "http://localhost:3001"
       ]
     },

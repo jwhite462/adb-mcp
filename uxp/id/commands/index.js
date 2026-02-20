@@ -126,8 +126,11 @@ const getUnitForIntent = (intent) => {
     if (intent && intent.toString() === DocumentIntentOptions.WEB_INTENT.toString()) {
         return "px"
     }
+    if (intent && intent.toString() === DocumentIntentOptions.PRINT_INTENT.toString()) {
+        return "pt"
+    }
 
-    throw new Error(`getUnitForIntent : unknown intent [${intent}]`)
+    return "px" // Default fallback instead of throwing error
 }
 
 const parseAndRouteCommand = async (command) => {
